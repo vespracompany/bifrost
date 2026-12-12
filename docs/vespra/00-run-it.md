@@ -126,14 +126,12 @@ Commands per `Makefile`; backing services via `sudo docker compose -f tests/dock
 
 | Suite | Command | Result | Notes |
 |---|---|---|---|
-| MCP/agent (mock-based) | `make test-mcp` | **PASS** | no live APIs needed (`Makefile:1181`) |
-| Framework | `make test-framework` | see below | needs the compose stack (`Makefile:896`) |
-| Plugins | `make test-plugins` | see below | `Makefile:843` |
-| Transports | `make test` | see below | `GOWORK=off` against local go.mod set (`Makefile:581`) |
-| Core, one provider | `make test-core PROVIDER=openai` | **SKIPPED** (no `OPENAI_API_KEY`) | live-API suite; recorded as skipped, not passed |
-| UI | `cd ui && npx vitest run` | see below | no `npm test` script in `ui/package.json`; call vitest directly |
-
-(Exact pass/fail/skip counts are appended at the bottom once the run finishes — see "Test run log".)
+| MCP/agent (mock-based) | `make test-mcp` | **PASS** — 770 tests, 29 skipped | no live APIs needed (`Makefile:1181`); 21 failures under parallel load all passed when rerun on a quiet machine (resource-contention flakes, not code) |
+| Framework | `make test-framework` | **1 pre-existing failure** — 1615 tests, 3 skipped | needs the compose stack (`Makefile:896`); `TestRecordsHoldOnlyWhatTheirLoaderFills` fails twice at the pinned commit ("MCP client config: no record fills Description", `framework/livestore/registry/recordfields_test.go:246`); everything else passes |
+| Plugins | `make test-plugins` | **18 pre-existing failures** — 3715 tests, all in `plugins/semanticcache` | `Makefile:843`; reproduced in isolation and with freshly reset Weaviate/Redis ("Expected cache hit but response was not cached", `plugins/semanticcache/test_utils.go:658`); not caused by this docs-only change — UNVERIFIED whether CI is green |
+| Transports | `make test` | **PASS** | `GOWORK=off` against local go.mod set (`Makefile:581`) |
+| Core, one provider | `make test-core PROVIDER=openai` | **SKIPPED** (no `OPENAI_API_KEY`) — 0/1 passed, 1 skipped | live-API suite; recorded as skipped, not passed |
+| UI | `cd ui && npx vitest run` | **2 pre-existing failures** — 2646 tests, 178 files passed | no `npm test` script in `ui/package.json`; call vitest directly; failures are locale-sensitive (`pricingFields.test.ts` "resolves a unit for every catalogued pricing field", `numbers.test.ts` "currency follows the active language…below one cent") |
 
 ## 8. Reset to a clean slate
 
@@ -152,7 +150,9 @@ No other state is written outside `-app-dir` (verified: fresh boot recreates onl
 - **G4 — virtual-key update uses `key_ids`, not `allow_all_keys`**: `PUT /api/governance/virtual-keys/{id}` ignores an `allow_all_keys` field; sending `key_ids:["*"]` is what enables all keys (`transports/bifrost-http/handlers/governance.go:3150-3172`). Also in v2 semantics, empty `allowed_models`/`keys` mean *deny all*, not *allow all* (403 `model_blocked` observed until models were granted).
 - **G5 — partial provider PUT fails**: `PUT /api/providers/{provider}` requires the full body including `network_config` and `concurrency_and_buffer_size` ("Concurrency must be greater than 0" otherwise).
 - **G6 — Node version**: nothing checks Node major on `npm ci`; building the UI with Node 22 mostly works but `.nvmrc` pins 26 and the Dockerfile uses `node:26-alpine` (`transports/Dockerfile:2`).
+- **G7 — the default static binary crashes on custom-plugin install**: `make build` produces a static binary (CGO off, `Makefile:407-412`); installing any `.so` plugin into it is a fatal `runtime: plugin has empty pluginpath` crash (denial of service — verified live). Build with `make build LOCAL=1 DYNAMIC=1` for plugin use. Full trace in `flows/09-custom-plugin.md`.
+- **G8 — virtual-key PUT with `provider_configs` needs entry `id`s and per-config `key_ids`**: omitting each provider-config entry's `id` gets a 409 "name already exists"; dropping `key_ids` from a provider config silently breaks key selection at request time ("no keys found for provider"). Fix: send each entry's existing `id` plus `key_ids:["*"]` (or explicit ids) per provider config.
 
 ## Test run log
 
-(filled in after the full baseline run; raw logs at `/tmp/tests-*.log` on the run machine)
+Full numbers in the table above. Raw logs on the run machine: `/tmp/tests-mcp*.log`, `/tmp/tests-framework*.log`, `/tmp/tests-plugins2.log`, `/tmp/ui-vitest2.log`. Suites not run (no live keys / no credentials): `make test-core` for all providers except the skipped openai entrypoint, ClickHouse logs-store tests, Qdrant/Redis/Pinecone vector-store integration beyond the framework suite.
