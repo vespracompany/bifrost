@@ -36,6 +36,7 @@ Full guide, including Postgres mode, Docker, tests, and six gotchas we hit:
 | [docs/vespra/02-architecture.md](docs/vespra/02-architecture.md) | Request lifecycle, plugins, concurrency, secrets, multi-tenancy |
 | [docs/vespra/flows/](docs/vespra/flows/) | 10 traced flows, each run live and cited `path:line` |
 | [docs/vespra/04-enterprise-gap.md](docs/vespra/04-enterprise-gap.md) | What enterprise adds, what OSS already has, build order (clean-room) |
+| [docs/vespra/enterprise-features-not-in-oss.md](docs/vespra/enterprise-features-not-in-oss.md) | Standalone list: the 22 enterprise features not in OSS, with sizes |
 | [docs/vespra/05-seams.md](docs/vespra/05-seams.md) | UI↔API split, DB choices, swapping parts, upstream sync strategy |
 | [docs/vespra/06-change-guide.md](docs/vespra/06-change-guide.md) | Worked examples: provider, plugin, governance rule, endpoint+screen, rebrand, kill phone-home |
 | [docs/vespra/07-security.md](docs/vespra/07-security.md) | Key storage, auth defaults, prompt logging, SSRF, tenant isolation |
