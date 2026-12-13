@@ -1,0 +1,29 @@
+---
+description: Vespra fork orientation — read the map in VESPRA.md and docs/vespra/ before changing anything
+alwaysApply: true
+---
+
+# Vespra fork of Bifrost
+
+This repo is the Vespra fork of `maximhq/bifrost`, pinned at
+`f636ae65c0c5de345b874adbdd8cafe73c4ab816` when mapped.
+
+Before making changes, read:
+
+1. `VESPRA.md` (repo root) — what Bifrost is, how to run it, the verdict,
+   and the top-10 files to read first.
+2. `docs/vespra/` — the full map: run guide (`00`), inventory (`01`),
+   architecture (`02`), ten traced flows (`flows/`), enterprise gap (`04`),
+   seams (`05`), change guide (`06`), security notes (`07`), glossary.
+3. `AGENTS.md` — the upstream rulebook; its contracts (live store,
+   handler/manager split, testing rules) are enforced by repo tests.
+
+House rules for Vespra work:
+
+- Prefer additive changes (plugins, new packages, registry hooks) over edits
+  in hot files (`core/schemas/`, `transports/config.schema.json`,
+  `core/providers/openai/`); see `docs/vespra/05-seams.md`.
+- Never commit secrets. Provider keys belong in config with `encryption_key`
+  set — see `docs/vespra/07-security.md`.
+- Docs in `docs/vespra/` cite `path:line` at the pinned commit; after any
+  upstream sync, re-check the citations you rely on.
